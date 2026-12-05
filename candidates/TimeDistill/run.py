@@ -8,10 +8,6 @@ import numpy as np
 import time
 
 if __name__ == '__main__':
-    fix_seed = 2021
-    random.seed(fix_seed)
-    torch.manual_seed(fix_seed)
-    np.random.seed(fix_seed)
 
     parser = argparse.ArgumentParser(description='TimesNet')
 
@@ -46,7 +42,7 @@ if __name__ == '__main__':
     parser.add_argument('--mask_rate', type=float, default=0.25, help='mask ratio')
 
     # anomaly detection task
-    parser.add_argument('--anomaly_ratio', type=float, default=0.25, help='prior anomaly ratio (%)')
+    parser.add_argument('--anomaly_ratio', type=float, default=0.25, help='prior anomaly ratio (%%)')
 
     # model define
     parser.add_argument('--expand', type=int, default=2, help='expansion factor for Mamba')
@@ -176,7 +172,7 @@ if __name__ == '__main__':
 
     # Augmentation
     parser.add_argument('--augmentation_ratio', type=int, default=0, help="How many times to augment")
-    parser.add_argument('--seed', type=int, default=2, help="Randomization seed")
+    parser.add_argument('--seed', type=int, default=2021, help="Randomization seed (upstream hard-coded 2021)")
     parser.add_argument('--jitter', default=False, action="store_true", help="Jitter preset augmentation")
     parser.add_argument('--scaling', default=False, action="store_true", help="Scaling preset augmentation")
     parser.add_argument('--permutation', default=False, action="store_true", help="Equal Length Permutation preset augmentation")
@@ -202,8 +198,24 @@ if __name__ == '__main__':
     parser.add_argument('--ail', type=bool, default=False)
     parser.add_argument('--norm', default=None, help='normalization method')
 
+    # --- kdd26 project additions ---
+    parser.add_argument('--train_frac', type=float, default=1.0, help='use only the most recent share of the train split')
+    parser.add_argument('--teacher_ckpt', type=str, default='', help='explicit teacher checkpoint path (else glob as upstream)')
+    parser.add_argument('--ckpt_tag', type=str, default='', help='suffix appended to the setting name (seed/frac etc.)')
+    parser.add_argument('--kd_mode', type=str, default='orig',
+                        help='multi-scale logit KD target: orig (TimeDistill) | gate | fixed | shuffle | label')
+    parser.add_argument('--gate_rho_max', type=float, default=1.0, help='upper bound of rho in gate/fixed/shuffle modes')
+    parser.add_argument('--skip_epoch_test', type=int, default=1, help='1: do not evaluate test set every epoch')
+    parser.add_argument('--results_file', type=str, default='', help='append one JSON line with test metrics here')
+    parser.add_argument('--kan_grid', type=int, default=5, help='KAN student: spline grid size')
+    parser.add_argument('--kan_order', type=int, default=3, help='KAN student: spline order')
+
     args = parser.parse_args()
     print(args.model_t)
+
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
 
     args.use_gpu = True if torch.cuda.is_available() else False
 
@@ -254,7 +266,7 @@ if __name__ == '__main__':
                 args.learning_rate,
                 args.batch_size,
                 args.lradj,
-                args.norm)
+                args.norm) + args.ckpt_tag
             if args.distillation:
                 setting = '{}_{}_{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_des{}_lr{}_wd{}_alpha{}_beta{}_gamma{}_bs{}_norm{}_lradj{}'.format(
                     args.task_name,
@@ -284,7 +296,7 @@ if __name__ == '__main__':
                     args.gamma,
                     args.batch_size,
                     args.norm,
-                    args.lradj)
+                    args.lradj) + args.ckpt_tag
                 print(args.model_t)
                 print(setting)
 

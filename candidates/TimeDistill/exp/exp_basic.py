@@ -2,7 +2,7 @@ import os
 import torch
 
 from models import FEDformer, Autoformer, DLinear, iTransformer, Linear, MLP, \
-                PatchTST, TimeMixer, ModernTCN, DMLP, TimesNet, MICN, LightTS, TSMixer, FreTS
+                PatchTST, TimeMixer, ModernTCN, DMLP, TimesNet, MICN, LightTS, TSMixer, FreTS, KANDMLP
 
 
 class Exp_Basic(object):
@@ -24,6 +24,7 @@ class Exp_Basic(object):
             'Linear': Linear,
             'MLP': MLP,
             "ModernTCN": ModernTCN,
+            'KANDMLP': KANDMLP,
         }
 
         self.device = self._acquire_device()

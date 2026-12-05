@@ -14,6 +14,29 @@ import warnings
 warnings.filterwarnings('ignore')
 
 
+def _apply_train_frac(args, border1s, border2s, seq_len, pred_len):
+    """Keep only the most recent `train_frac` share of the training *windows* (chronological).
+    The scaler is fit on border1s[0]:border2s[0], so it is refit on the subset too. Val/test stay fixed."""
+    frac = float(getattr(args, 'train_frac', 1.0) or 1.0)
+    if frac >= 1.0:
+        return border1s
+    n_win = (border2s[0] - border1s[0]) - seq_len - pred_len + 1
+    keep = int(round(n_win * frac))
+    if keep < 64:
+        raise ValueError(f"train_frac={frac} leaves {keep} training windows (seq_len={seq_len}, pred_len={pred_len}); need >= 64")
+    border1s = list(border1s)
+    border1s[0] = border2s[0] - (keep + seq_len + pred_len - 1)
+    return border1s
+    n_tr = border2s[0] - border1s[0]
+    n_keep = int(round(n_tr * frac))
+    if n_keep - seq_len - pred_len + 1 < 64:
+        raise ValueError(f"train_frac={frac} leaves {n_keep - seq_len - pred_len + 1} training windows "
+                         f"(seq_len={seq_len}, pred_len={pred_len}); need >= 64")
+    border1s = list(border1s)
+    border1s[0] = border2s[0] - n_keep
+    return border1s
+
+
 class Dataset_ETT_hour(Dataset):
     def __init__(self, args, root_path, flag='train', size=None,
                  features='S', data_path='ETTh1.csv',
@@ -51,6 +74,7 @@ class Dataset_ETT_hour(Dataset):
 
         border1s = [0, 12 * 30 * 24 - self.seq_len, 12 * 30 * 24 + 4 * 30 * 24 - self.seq_len]
         border2s = [12 * 30 * 24, 12 * 30 * 24 + 4 * 30 * 24, 12 * 30 * 24 + 8 * 30 * 24]
+        border1s = _apply_train_frac(self.args, border1s, border2s, self.seq_len, self.pred_len)
         border1 = border1s[self.set_type]
         border2 = border2s[self.set_type]
 
@@ -144,6 +168,7 @@ class Dataset_ETT_minute(Dataset):
 
         border1s = [0, 12 * 30 * 24 * 4 - self.seq_len, 12 * 30 * 24 * 4 + 4 * 30 * 24 * 4 - self.seq_len]
         border2s = [12 * 30 * 24 * 4, 12 * 30 * 24 * 4 + 4 * 30 * 24 * 4, 12 * 30 * 24 * 4 + 8 * 30 * 24 * 4]
+        border1s = _apply_train_frac(self.args, border1s, border2s, self.seq_len, self.pred_len)
         border1 = border1s[self.set_type]
         border2 = border2s[self.set_type]
 
@@ -249,6 +274,7 @@ class Dataset_Custom(Dataset):
         num_vali = len(df_raw) - num_train - num_test
         border1s = [0, num_train - self.seq_len, len(df_raw) - num_test - self.seq_len]
         border2s = [num_train, num_train + num_vali, len(df_raw)]
+        border1s = _apply_train_frac(self.args, border1s, border2s, self.seq_len, self.pred_len)
         border1 = border1s[self.set_type]
         border2 = border2s[self.set_type]
 
@@ -375,6 +401,7 @@ class Dataset_Solar(Dataset):
     def __init__(self, args, root_path, flag='train', size=None,
                  features='S', data_path='ETTh1.csv',
                  target='OT', scale=True, timeenc=0, freq='h', seasonal_patterns=None):
+        self.args = args
         # size [seq_len, label_len, pred_len]
         # info
         self.seq_len = size[0]
@@ -411,6 +438,7 @@ class Dataset_Solar(Dataset):
         num_valid = int(len(df_raw) * 0.1)
         border1s = [0, num_train - self.seq_len, len(df_raw) - num_test - self.seq_len]
         border2s = [num_train, num_train + num_valid, len(df_raw)]
+        border1s = _apply_train_frac(self.args, border1s, border2s, self.seq_len, self.pred_len)
         border1 = border1s[self.set_type]
         border2 = border2s[self.set_type]
 

@@ -75,7 +75,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 self.args_t = args_t
                 model_t = self.model_dict[model_t_name].Model(args_t).float().to(self.device)
                 print("path:", f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}")
-                checkpoint_path = glob.glob(f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}*/checkpoint.pth")[0]
+                if getattr(self.args, 'teacher_ckpt', ''):
+                    checkpoint_path = self.args.teacher_ckpt
+                else:
+                    cands = sorted(glob.glob(f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}*/checkpoint.pth"))
+                    if len(cands) != 1:
+                        print(f"WARNING: {len(cands)} teacher checkpoints match; using the first. Pass --teacher_ckpt to be explicit.")
+                    checkpoint_path = cands[0]
                 print("teacher checkpoint_path:", checkpoint_path)
                 model_t.load_state_dict(torch.load(checkpoint_path, map_location=self.device))
                 model_t.eval()
@@ -157,6 +163,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             train_loss_gt = []
             train_loss_feature = []
             train_loss_logit = []
+            rho_stats = []
 
             self.model.train()
             epoch_time = time.time()
@@ -251,8 +258,39 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                         outputs_t_multi_scale = multi_scale_process_inputs()(outputs_t.permute(0, 2, 1))
                         num_outputs = len(outputs_multi_scale)
                         loss_logit_multiscale = 0
-                        for i in range(num_outputs):
-                            loss_logit_multiscale += self.args.alpha * criterion(outputs_multi_scale[i], outputs_t_multi_scale[i])
+                        kd_mode = getattr(self.args, 'kd_mode', 'orig')
+                        if kd_mode == 'orig':
+                            # TimeDistill: match the teacher at every scale
+                            for s_i in range(num_outputs):
+                                loss_logit_multiscale += self.args.alpha * criterion(outputs_multi_scale[s_i], outputs_t_multi_scale[s_i])
+                        else:
+                            # kdd26 extension: per window/channel/scale mix of label and teacher,
+                            # target = (1 - rho) * y + rho * teacher, rho from teacher reliability vs. last-value forecast
+                            y_ms = multi_scale_process_inputs()(batch_y.permute(0, 2, 1))
+                            naive = batch_x[:, -1:, f_dim:].expand(-1, self.args.pred_len, -1)
+                            naive_ms = multi_scale_process_inputs()(naive.permute(0, 2, 1))
+                            rho_scale = []
+                            for s_i in range(num_outputs):
+                                S_s, T_s, Y_s, N_s = outputs_multi_scale[s_i], outputs_t_multi_scale[s_i], y_ms[s_i], naive_ms[s_i]
+                                if kd_mode == 'label':
+                                    rho = torch.zeros_like(T_s[:, :1, :])
+                                else:
+                                    with torch.no_grad():
+                                        e_t = ((T_s - Y_s) ** 2).mean(dim=1, keepdim=True)   # [B,1,C]
+                                        e_n = ((N_s - Y_s) ** 2).mean(dim=1, keepdim=True)
+                                        d = e_n - e_t                                        # >0: teacher beats last value
+                                        tau = d.abs().median().clamp_min(1e-8)
+                                        rho = self.args.gate_rho_max * torch.sigmoid(d / tau)
+                                        if kd_mode == 'fixed':
+                                            rho = rho.mean().expand_as(rho)
+                                        elif kd_mode == 'shuffle':
+                                            rho = rho[torch.randperm(rho.shape[0], device=rho.device)]
+                                        elif kd_mode != 'gate':
+                                            raise ValueError(f"unknown kd_mode {kd_mode}")
+                                target = (1 - rho) * Y_s + rho * T_s
+                                loss_logit_multiscale += self.args.alpha * criterion(S_s, target)
+                                rho_scale.append(rho.mean().item())
+                            rho_stats.append(rho_scale)
                         loss_logit_multiscale /= num_outputs
 
                         loss_logit = loss_logit_frequency + loss_logit_multiscale
@@ -339,7 +377,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 train_loss_gt = np.average(train_loss_gt)
 
             vali_loss = self.vali(vali_data, vali_loader, criterion)
-            test_loss = self.vali(test_data, test_loader, criterion)
+            test_loss = float('nan') if getattr(self.args, 'skip_epoch_test', 1) else self.vali(test_data, test_loader, criterion)
+            if rho_stats:
+                print("Epoch: {0} | mean rho per scale: {1}".format(epoch + 1, np.round(np.mean(rho_stats, axis=0), 4).tolist()))
+            self.epochs_run = epoch + 1
 
             print("Epoch: {0}, Steps: {1} | Train Loss: {2:.7f} | Val Loss: {3:.7f} | Test Loss: {4:.7f}".format(
                     epoch + 1, train_steps, train_loss, vali_loss, test_loss))
@@ -362,7 +403,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 print('Updating learning rate to {}'.format(scheduler.get_last_lr()[0]))
 
         best_model_path = path + '/' + 'checkpoint.pth'
-        self.model.load_state_dict(torch.load(best_model_path))
+        self.model.load_state_dict(torch.load(best_model_path, map_location=self.device))
         # if self.args.distillation:
         #     os.remove(best_model_path)
         #     os.rmdir(path)
@@ -517,5 +558,30 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         mae, mse, rmse, mape, mspe = metric(preds, trues)
         print('mse:{}, mae:{}'.format(mse, mae))
+
+        if getattr(self.args, 'results_file', ''):
+            # one JSON line per run + per-window MSE/MAE for paired / block-bootstrap analysis
+            res_dir = os.path.dirname(self.args.results_file) or '.'
+            os.makedirs(res_dir, exist_ok=True)
+            win_dir = os.path.join(res_dir, 'per_window')
+            os.makedirs(win_dir, exist_ok=True)
+            win_path = os.path.join(win_dir, setting + '.npz')
+            np.savez_compressed(win_path,
+                                mse=((preds - trues) ** 2).mean(axis=(1, 2)).astype(np.float32),
+                                mae=np.abs(preds - trues).mean(axis=(1, 2)).astype(np.float32))
+            rec = {
+                'setting': setting, 'data': self.args.data, 'model': self.args.model,
+                'model_t': self.args.model_t if self.args.distillation else '',
+                'distillation': bool(self.args.distillation), 'kd_mode': getattr(self.args, 'kd_mode', 'orig'),
+                'alpha': self.args.alpha, 'beta': self.args.beta, 'seed': self.args.seed,
+                'train_frac': getattr(self.args, 'train_frac', 1.0), 'seq_len': self.args.seq_len,
+                'pred_len': self.args.pred_len, 'd_model': self.args.d_model,
+                'params': int(sum(p.numel() for p in self.model.parameters() if p.requires_grad)),
+                'epochs_run': getattr(self, 'epochs_run', None),
+                'mse': float(mse), 'mae': float(mae), 'per_window': win_path,
+                'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+            }
+            with open(self.args.results_file, 'a') as f:
+                f.write(json.dumps(rec) + '\n')
 
         return
