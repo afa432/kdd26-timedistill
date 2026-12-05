@@ -39,12 +39,14 @@ def kd_of(r):
 
 
 def load(root):
+    import glob
     rows = {}
-    with open(os.path.join(root, 'results', 'results.jsonl')) as f:
-        for line in f:
-            r = json.loads(line)
-            key = (r['data'], r['pred_len'], r['model'], kd_of(r), round(r['train_frac'], 4), r['seed'])
-            rows[key] = r          # last one wins (re-runs)
+    for fp in sorted(glob.glob(os.path.join(root, 'results', 'results*.jsonl'))):   # all shards
+        with open(fp) as f:
+            for line in f:
+                r = json.loads(line)
+                key = (r['data'], r['pred_len'], r['model'], kd_of(r), round(r['train_frac'], 4), r['seed'])
+                rows[key] = r          # last one wins (re-runs)
     return rows
 
 

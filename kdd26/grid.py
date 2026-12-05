@@ -37,6 +37,7 @@ DATA = {  # file, enc_in, teacher d_model/d_ff (= config.json), student alpha/be
     'ETTm2': dict(path='ETTm2.csv', enc=7, t_dm=128, alpha=1.0, beta=0.1),
 }
 SEEDS5 = [2021, 1, 2, 3, 4]
+SFX = ''          # set per shard in main()
 KAN_DMODEL = 56   # ~817k params vs DMLP(512) ~837k
 
 
@@ -93,7 +94,7 @@ def cmd(root, data_dir, r, epochs_student, epochs_teacher):
          '--e_layers', '2', '--des', 'Exp', '--itr', '1', '--num_workers', '2',
          '--seed', str(r['seed']), '--train_frac', str(r['frac']), '--ckpt_tag', r['tag'],
          '--checkpoints', os.path.join(root, 'checkpoints') + '/',
-         '--results_file', os.path.join(root, 'results', 'results.jsonl')]
+         '--results_file', os.path.join(root, 'results', f'results{SFX}.jsonl')]
     if r['kd'] == 'teacher':
         a += ['--model', 'iTransformer', '--d_model', str(d['t_dm']), '--d_ff', str(d['t_dm']),
               '--train_epochs', str(epochs_teacher)]
@@ -123,6 +124,7 @@ def main():
     ap.add_argument('--epochs_teacher', type=int, default=10)
     ap.add_argument('--keep_student_ckpt', action='store_true')
     ap.add_argument('--limit', type=int, default=0, help='run at most N runs (smoke tests)')
+    ap.add_argument('--shard', default='0/1', help='k/n: run only cells with index %% n == k (parallel processes on one GPU)')
     ap.add_argument('--dry_run', action='store_true')
     args = ap.parse_args()
 
@@ -130,10 +132,23 @@ def main():
     data_dir = os.path.abspath(args.data_dir or os.path.join(root, 'dataset')) + '/'
     for sub in ['results', 'checkpoints', 'logs']:
         os.makedirs(os.path.join(root, sub), exist_ok=True)
-    done_path = os.path.join(root, 'results', 'done.txt')
-    done = set(open(done_path).read().split()) if os.path.exists(done_path) else set()
+    global SFX
+    k, n = map(int, args.shard.split('/'))
+    sfx = SFX = '' if n == 1 else f'_shard{k}'
+    done_path = os.path.join(root, 'results', f'done{sfx}.txt')
+    done = set()
+    for fp in glob.glob(os.path.join(root, 'results', 'done*.txt')):   # union over shards
+        done |= set(open(fp).read().split())
 
     runs = build(args.phase, args.datasets)
+    if n > 1:
+        # shard by cell (data, horizon, fraction, seed) so a teacher and its students stay together
+        cells = []
+        for r in runs:
+            c = (r['ds'], r['pl'], r['frac'], r['seed'])
+            if c not in cells:
+                cells.append(c)
+        runs = [r for r in runs if cells.index((r['ds'], r['pl'], r['frac'], r['seed'])) % n == k]
     todo = [r for r in runs if r['tag'] not in done]
     print(f"phase={args.phase}: {len(runs)} runs, {len(runs) - len(todo)} done, {len(todo)} to go")
     if args.limit:
