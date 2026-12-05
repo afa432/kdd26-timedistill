@@ -77,7 +77,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 print("path:", f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}")
                 checkpoint_path = glob.glob(f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}*/checkpoint.pth")[0]
                 print("teacher checkpoint_path:", checkpoint_path)
-                model_t.load_state_dict(torch.load(checkpoint_path))
+                model_t.load_state_dict(torch.load(checkpoint_path, map_location=self.device))
                 model_t.eval()
                 self.model_t.append(model_t)
             if self.args.model_t in ['PatchTST']:
@@ -489,7 +489,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     input = batch_x.detach().cpu().numpy()
 
                     # GPU and CPU memory usage
-                    free_memory, total_memory = torch.cuda.mem_get_info(device=batch_x.device)
+                    free_memory, total_memory = torch.cuda.mem_get_info(device=batch_x.device) if torch.cuda.is_available() else (0, 0)
                     if total_memory - free_memory > max_gpu_memory_usage:
                         max_gpu_memory_usage = total_memory - free_memory
                     memory_info = psutil.virtual_memory()

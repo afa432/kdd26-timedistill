@@ -49,8 +49,8 @@ class Model(nn.Module):
 
         self.revin_layer = Normalize(num_features=configs.enc_in, affine=True, subtract_last=False)
 
-        self.bn1 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
-        # self.bn2 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
+        self.bn1 = nn.BatchNorm1d(self.configs.enc_in)
+        # self.bn2 = nn.BatchNorm1d(self.configs.enc_in)
 
         if self.task_name == 'classification':
             self.act = F.gelu

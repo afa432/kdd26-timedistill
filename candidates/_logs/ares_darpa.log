@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/main.py", line 35, in <module>
+    train_graph, val_graph, train, val, test, val_and_test, df = preprocess_dataset(
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/utils.py", line 32, in preprocess_dataset
+    df = pd.read_csv(path, header=None, names=["s", "d", "t", "l"])
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 912, in read_csv
+    return _read(filepath_or_buffer, kwds)
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 577, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1407, in __init__
+    self._engine = self._make_engine(f, self.engine)
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/.venv/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1661, in _make_engine
+    self.handles = get_handle(
+  File "/Users/ahmet/Desktop/Lecture's/Veri madenciliği/candidates/ARES/.venv/lib/python3.10/site-packages/pandas/io/common.py", line 859, in get_handle
+    handle = open(
+FileNotFoundError: [Errno 2] No such file or directory: 'data/processed/DARPA/darpa_original.csv'
+.venv/bin/python main.py config/GAE_DARPA.json  5.28s user 0.81s system 84% cpu 7.212 total

@@ -1,0 +1,114 @@
+Matplotlib is building the font cache; this may take a moment.
+iTransformer
+torch.cuda.is_available:  False
+Args in experiment:
+[1mBasic Config[0m
+  Task Name:          long_term_forecast  Is Training:        1                   
+  Model ID:           ETTh1_720_96        Model:              iTransformer        
+
+[1mData Loader[0m
+  Data:               ETTh1               Root Path:          ./dataset/ETT-small/
+  Data Path:          ETTh1.csv           Features:           M                   
+  Target:             OT                  Freq:               h                   
+  Checkpoints:        ./checkpoints/      
+
+[1mForecasting Task[0m
+  Seq Len:            720                 Label Len:          48                  
+  Pred Len:           96                  Seasonal Patterns:  Monthly             
+  Inverse:            0                   
+
+[1mModel Parameters[0m
+  Top k:              5                   Num Kernels:        6                   
+  Enc In:             7                   Dec In:             7                   
+  C Out:              7                   d model:            256                 
+  n heads:            8                   e layers:           2                   
+  d layers:           1                   d FF:               256                 
+  Moving Avg:         25                  Factor:             1                   
+  Distil:             1                   Dropout:            0.1                 
+  Embed:              timeF               Activation:         gelu                
+  Output Attention:   0                   
+
+[1mRun Parameters[0m
+  Num Workers:        0                   Itr:                1                   
+  Train Epochs:       10                  Batch Size:         32                  
+  Patience:           5                   Learning Rate:      0.0001              
+  Des:                Exp                 Loss:               MSE                 
+  Lradj:              type1               Use Amp:            0                   
+
+[1mGPU[0m
+  Use GPU:            0                   GPU:                0                   
+  Use Multi GPU:      0                   Devices:            0,1,2,3             
+
+[1mDe-stationary Projector Params[0m
+  P Hidden Dims:      128, 128            P Hidden Layers:    2                   
+
+Use device: mps
+Use CPU
+Total Trainable Params: 1001312
+>>>>>>>start training : long_term_forecast_ETTh1_720_96_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm256_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_desExp_lr0.0001_bs32_lradjtype1_normNone>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 7825
+val 2785
+test 2785
+	iters: 100, epoch: 1 | loss: 0.4698721
+	speed: 0.0956s/iter; left time: 224.6761s
+	iters: 200, epoch: 1 | loss: 0.3565265
+	speed: 0.0217s/iter; left time: 48.8272s
+Epoch: 1 cost time: 11.832414150238037
+Avg batch cost time: 0.047357478433725786
+Epoch: 1, Steps: 245 | Train Loss: 0.4259167 | Val Loss: 0.7505569 | Test Loss: 0.3922020
+Validation loss decreased (inf --> 0.750557).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm256_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_desExp_lr0.0001_bs32_lradjtype1_normNone/checkpoint.pth
+Updating learning rate to 0.0001
+	iters: 100, epoch: 2 | loss: 0.3536884
+	speed: 0.0712s/iter; left time: 149.9824s
+	iters: 200, epoch: 2 | loss: 0.3124833
+	speed: 0.0207s/iter; left time: 41.4791s
+Epoch: 2 cost time: 4.98944616317749
+Avg batch cost time: 0.019685523364008688
+Epoch: 2, Steps: 245 | Train Loss: 0.3449949 | Val Loss: 0.8260065 | Test Loss: 0.3985424
+EarlyStopping counter: 1 out of 5
+Updating learning rate to 5e-05
+	iters: 100, epoch: 3 | loss: 0.2791335
+	speed: 0.0593s/iter; left time: 110.4223s
+	iters: 200, epoch: 3 | loss: 0.2779718
+	speed: 0.0207s/iter; left time: 36.4378s
+Epoch: 3 cost time: 5.097346067428589
+Avg batch cost time: 0.020122352911501516
+Epoch: 3, Steps: 245 | Train Loss: 0.3074779 | Val Loss: 0.8438339 | Test Loss: 0.4115378
+EarlyStopping counter: 2 out of 5
+Updating learning rate to 2.5e-05
+	iters: 100, epoch: 4 | loss: 0.3309814
+	speed: 0.0603s/iter; left time: 97.4932s
+	iters: 200, epoch: 4 | loss: 0.2663879
+	speed: 0.0209s/iter; left time: 31.7240s
+Epoch: 4 cost time: 5.126717805862427
+Avg batch cost time: 0.020264924302393076
+Epoch: 4, Steps: 245 | Train Loss: 0.2939255 | Val Loss: 0.8455860 | Test Loss: 0.4127729
+EarlyStopping counter: 3 out of 5
+Updating learning rate to 1.25e-05
+	iters: 100, epoch: 5 | loss: 0.2681380
+	speed: 0.0601s/iter; left time: 82.4109s
+	iters: 200, epoch: 5 | loss: 0.2812219
+	speed: 0.0206s/iter; left time: 26.2293s
+Epoch: 5 cost time: 5.095239877700806
+Avg batch cost time: 0.020125377421476402
+Epoch: 5, Steps: 245 | Train Loss: 0.2878970 | Val Loss: 0.8477127 | Test Loss: 0.4161108
+EarlyStopping counter: 4 out of 5
+Updating learning rate to 6.25e-06
+	iters: 100, epoch: 6 | loss: 0.2880310
+	speed: 0.0594s/iter; left time: 66.8602s
+	iters: 200, epoch: 6 | loss: 0.2884269
+	speed: 0.0206s/iter; left time: 21.1497s
+Epoch: 6 cost time: 5.004070997238159
+Avg batch cost time: 0.019777782595887475
+Epoch: 6, Steps: 245 | Train Loss: 0.2852080 | Val Loss: 0.8586251 | Test Loss: 0.4182212
+EarlyStopping counter: 5 out of 5
+Early stopping
+>>>>>>>testing : long_term_forecast_ETTh1_720_96_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm256_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_desExp_lr0.0001_bs32_lradjtype1_normNone<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+test 2785
+Avg batch cost time: 0.0028680698438124223
+Max GPU memory usage: 0.0 GB
+Max CPU memory usage: 2.9541473388671875 GB
+test shape: (2785, 96, 7) (2785, 96, 7)
+mse:0.39171847701072693, mae:0.42292019724845886
+Inference time:  1.492887020111084

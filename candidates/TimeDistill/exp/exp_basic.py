@@ -40,7 +40,9 @@ class Exp_Basic(object):
             device = torch.device('cuda:{}'.format(self.args.gpu))
             print('Use GPU: cuda:{}'.format(self.args.gpu))
         else:
-            device = torch.device('cpu')
+            import os as _os
+            device = torch.device(_os.environ.get('TD_DEVICE','cpu'))
+            print('Use device:', device)
             print('Use CPU')
         return device
 

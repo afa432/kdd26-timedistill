@@ -1,0 +1,10 @@
+Resolved 4 packages in 3.50s
+   Building torch-sparse==0.6.18
+   Building torch-scatter==2.1.2
+      Built torch-scatter==2.1.2
+      Built torch-sparse==0.6.18
+Prepared 2 packages in 4m 38s
+Installed 2 packages in 10ms
+ + torch-scatter==2.1.2
+ + torch-sparse==0.6.18
+VIRTUAL_ENV=.venv uv pip install --no-build-isolation torch_scatter   325.26s user 32.23s system 126% cpu 4:42.33 total

@@ -1,0 +1,78 @@
+diff --git a/exp/exp_basic.py b/exp/exp_basic.py
+index 5561edc..41fc42b 100644
+--- a/exp/exp_basic.py
++++ b/exp/exp_basic.py
+@@ -40,7 +40,9 @@ class Exp_Basic(object):
+             device = torch.device('cuda:{}'.format(self.args.gpu))
+             print('Use GPU: cuda:{}'.format(self.args.gpu))
+         else:
+-            device = torch.device('cpu')
++            import os as _os
++            device = torch.device(_os.environ.get('TD_DEVICE','cpu'))
++            print('Use device:', device)
+             print('Use CPU')
+         return device
+ 
+diff --git a/exp/exp_long_term_forecasting.py b/exp/exp_long_term_forecasting.py
+index 54cb7d3..ad1d390 100644
+--- a/exp/exp_long_term_forecasting.py
++++ b/exp/exp_long_term_forecasting.py
+@@ -77,7 +77,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
+                 print("path:", f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}")
+                 checkpoint_path = glob.glob(f"./checkpoints/long_term_forecast_{self.args.model_id}_{model_t_name}_{args.data}*/checkpoint.pth")[0]
+                 print("teacher checkpoint_path:", checkpoint_path)
+-                model_t.load_state_dict(torch.load(checkpoint_path))
++                model_t.load_state_dict(torch.load(checkpoint_path, map_location=self.device))
+                 model_t.eval()
+                 self.model_t.append(model_t)
+             if self.args.model_t in ['PatchTST']:
+@@ -489,7 +489,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
+                     input = batch_x.detach().cpu().numpy()
+ 
+                     # GPU and CPU memory usage
+-                    free_memory, total_memory = torch.cuda.mem_get_info(device=batch_x.device)
++                    free_memory, total_memory = torch.cuda.mem_get_info(device=batch_x.device) if torch.cuda.is_available() else (0, 0)
+                     if total_memory - free_memory > max_gpu_memory_usage:
+                         max_gpu_memory_usage = total_memory - free_memory
+                     memory_info = psutil.virtual_memory()
+diff --git a/models/DMLP.py b/models/DMLP.py
+index 20f8a24..d59a9f2 100644
+--- a/models/DMLP.py
++++ b/models/DMLP.py
+@@ -49,8 +49,8 @@ class Model(nn.Module):
+ 
+         self.revin_layer = Normalize(num_features=configs.enc_in, affine=True, subtract_last=False)
+ 
+-        self.bn1 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
+-        self.bn2 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
++        self.bn1 = nn.BatchNorm1d(self.configs.enc_in)
++        self.bn2 = nn.BatchNorm1d(self.configs.enc_in)
+ 
+         if self.task_name == 'classification':
+             self.act = F.gelu
+@@ -208,8 +208,8 @@ class Model(nn.Module):
+         
+ #         self.revin_layer = Normalize(num_features=configs.enc_in, affine=True, subtract_last=False)
+ 
+-#         self.bn1 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
+-#         self.bn2 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
++#         self.bn1 = nn.BatchNorm1d(self.configs.enc_in)
++#         self.bn2 = nn.BatchNorm1d(self.configs.enc_in)
+ 
+ #         if self.task_name == 'classification':
+ #             self.act = F.gelu
+diff --git a/models/MLP.py b/models/MLP.py
+index 1bf82ed..204c283 100644
+--- a/models/MLP.py
++++ b/models/MLP.py
+@@ -49,8 +49,8 @@ class Model(nn.Module):
+ 
+         self.revin_layer = Normalize(num_features=configs.enc_in, affine=True, subtract_last=False)
+ 
+-        self.bn1 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
+-        # self.bn2 = nn.BatchNorm1d(self.configs.enc_in).to('cuda')
++        self.bn1 = nn.BatchNorm1d(self.configs.enc_in)
++        # self.bn2 = nn.BatchNorm1d(self.configs.enc_in)
+ 
+         if self.task_name == 'classification':
+             self.act = F.gelu

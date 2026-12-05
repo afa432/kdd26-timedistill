@@ -1,0 +1,167 @@
+iTransformer
+torch.cuda.is_available:  False
+Args in experiment:
+[1mBasic Config[0m
+  Task Name:          long_term_forecast  Is Training:        1                   
+  Model ID:           ETTh1_720_96        Model:              DMLP                
+
+[1mData Loader[0m
+  Data:               ETTh1               Root Path:          ./dataset/ETT-small/
+  Data Path:          ETTh1.csv           Features:           M                   
+  Target:             OT                  Freq:               h                   
+  Checkpoints:        ./checkpoints/      
+
+[1mForecasting Task[0m
+  Seq Len:            720                 Label Len:          48                  
+  Pred Len:           96                  Seasonal Patterns:  Monthly             
+  Inverse:            0                   
+
+[1mModel Parameters[0m
+  Top k:              5                   Num Kernels:        6                   
+  Enc In:             7                   Dec In:             7                   
+  C Out:              7                   d model:            512                 
+  n heads:            8                   e layers:           2                   
+  d layers:           1                   d FF:               2048                
+  Moving Avg:         25                  Factor:             3                   
+  Distil:             1                   Dropout:            0.1                 
+  Embed:              timeF               Activation:         gelu                
+  Output Attention:   0                   
+
+[1mRun Parameters[0m
+  Num Workers:        0                   Itr:                1                   
+  Train Epochs:       100                 Batch Size:         32                  
+  Patience:           5                   Learning Rate:      0.01                
+  Des:                Exp                 Loss:               MSE                 
+  Lradj:              type1               Use Amp:            0                   
+
+[1mGPU[0m
+  Use GPU:            0                   GPU:                0                   
+  Use Multi GPU:      0                   Devices:            0,1,2,3             
+
+[1mDe-stationary Projector Params[0m
+  P Hidden Dims:      128, 128            P Hidden Layers:    2                   
+
+Use device: mps
+Use CPU
+Total Trainable Params: 836842
+iTransformer
+path: ./checkpoints/long_term_forecast_ETTh1_720_96_iTransformer_ETTh1
+teacher checkpoint_path: ./checkpoints/long_term_forecast_ETTh1_720_96_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm256_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_desExp_lr0.0001_bs32_lradjtype1_normNone/checkpoint.pth
+iTransformer
+long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1
+>>>>>>>start training : long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 7825
+val 2785
+test 2785
+Epoch: 1 cost time: 12.165943145751953
+Avg batch cost time: 0.04890970891835738
+Epoch: 1, Steps: 245 | Train Loss: 1.7462033 | Val Loss: 0.7743412 | Test Loss: 0.4084856
+Epoch: 1, Steps: 245 | Train Loss GT: 0.5113456 | Train Loss Logit: 0.1359332 | Train Loss Feature: 0.4814957
+Validation loss decreased (inf --> 0.774341).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 0.01
+Epoch: 2 cost time: 5.347559928894043
+Avg batch cost time: 0.021066712359992825
+Epoch: 2, Steps: 245 | Train Loss: 0.7281731 | Val Loss: 0.7339509 | Test Loss: 0.3841385
+Epoch: 2, Steps: 245 | Train Loss GT: 0.3586448 | Train Loss Logit: 0.0405950 | Train Loss Feature: 0.1441691
+Validation loss decreased (0.774341 --> 0.733951).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 0.005
+Epoch: 3 cost time: 5.346065998077393
+Avg batch cost time: 0.0210804676523014
+Epoch: 3, Steps: 245 | Train Loss: 0.4479394 | Val Loss: 0.7009411 | Test Loss: 0.3791830
+Epoch: 3, Steps: 245 | Train Loss GT: 0.3345882 | Train Loss Logit: 0.0226695 | Train Loss Feature: 0.0340061
+Validation loss decreased (0.733951 --> 0.700941).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 0.0025
+Epoch: 4 cost time: 5.372576951980591
+Avg batch cost time: 0.02117558693399235
+Epoch: 4, Steps: 245 | Train Loss: 0.3983369 | Val Loss: 0.6964732 | Test Loss: 0.3747795
+Epoch: 4, Steps: 245 | Train Loss GT: 0.3240827 | Train Loss Logit: 0.0182243 | Train Loss Feature: 0.0189028
+Validation loss decreased (0.700941 --> 0.696473).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 0.00125
+Epoch: 5 cost time: 6.161039113998413
+Avg batch cost time: 0.024211629556149854
+Epoch: 5, Steps: 245 | Train Loss: 0.3723429 | Val Loss: 0.7050503 | Test Loss: 0.3701620
+Epoch: 5, Steps: 245 | Train Loss GT: 0.3155525 | Train Loss Logit: 0.0155261 | Train Loss Feature: 0.0128691
+EarlyStopping counter: 1 out of 5
+Updating learning rate to 0.000625
+Epoch: 6 cost time: 5.259490013122559
+Avg batch cost time: 0.020721544538225445
+Epoch: 6, Steps: 245 | Train Loss: 0.3581334 | Val Loss: 0.6991966 | Test Loss: 0.3718231
+Epoch: 6, Steps: 245 | Train Loss GT: 0.3097720 | Train Loss Logit: 0.0141284 | Train Loss Feature: 0.0100523
+EarlyStopping counter: 2 out of 5
+Updating learning rate to 0.0003125
+Epoch: 7 cost time: 5.1766650676727295
+Avg batch cost time: 0.020406892348308954
+Epoch: 7, Steps: 245 | Train Loss: 0.3501927 | Val Loss: 0.7343380 | Test Loss: 0.3693215
+Epoch: 7, Steps: 245 | Train Loss GT: 0.3058528 | Train Loss Logit: 0.0135265 | Train Loss Feature: 0.0086435
+EarlyStopping counter: 3 out of 5
+Updating learning rate to 0.00015625
+Epoch: 8 cost time: 5.162558078765869
+Avg batch cost time: 0.020347942624773296
+Epoch: 8, Steps: 245 | Train Loss: 0.3453958 | Val Loss: 0.6954671 | Test Loss: 0.3679493
+Epoch: 8, Steps: 245 | Train Loss GT: 0.3031569 | Train Loss Logit: 0.0131654 | Train Loss Feature: 0.0079541
+Validation loss decreased (0.696473 --> 0.695467).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 7.8125e-05
+Epoch: 9 cost time: 5.196218013763428
+Avg batch cost time: 0.020483707895084302
+Epoch: 9, Steps: 245 | Train Loss: 0.3425560 | Val Loss: 0.6948011 | Test Loss: 0.3681082
+Epoch: 9, Steps: 245 | Train Loss GT: 0.3014163 | Train Loss Logit: 0.0129805 | Train Loss Feature: 0.0075894
+Validation loss decreased (0.695467 --> 0.694801).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 3.90625e-05
+Epoch: 10 cost time: 5.176643133163452
+Avg batch cost time: 0.020412066518043986
+Epoch: 10, Steps: 245 | Train Loss: 0.3409309 | Val Loss: 0.6987501 | Test Loss: 0.3683149
+Epoch: 10, Steps: 245 | Train Loss GT: 0.3003431 | Train Loss Logit: 0.0128907 | Train Loss Feature: 0.0074032
+EarlyStopping counter: 1 out of 5
+Updating learning rate to 1.953125e-05
+Epoch: 11 cost time: 5.229957818984985
+Avg batch cost time: 0.02062489061939473
+Epoch: 11, Steps: 245 | Train Loss: 0.3407099 | Val Loss: 0.6935282 | Test Loss: 0.3678267
+Epoch: 11, Steps: 245 | Train Loss GT: 0.3002101 | Train Loss Logit: 0.0129276 | Train Loss Feature: 0.0073223
+Validation loss decreased (0.694801 --> 0.693528).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1/checkpoint.pth
+Updating learning rate to 9.765625e-06
+Epoch: 12 cost time: 5.189842939376831
+Avg batch cost time: 0.020463745934622628
+Epoch: 12, Steps: 245 | Train Loss: 0.3397791 | Val Loss: 0.7012281 | Test Loss: 0.3680080
+Epoch: 12, Steps: 245 | Train Loss GT: 0.2994915 | Train Loss Logit: 0.0128697 | Train Loss Feature: 0.0072740
+EarlyStopping counter: 1 out of 5
+Updating learning rate to 4.8828125e-06
+Epoch: 13 cost time: 5.235692024230957
+Avg batch cost time: 0.02063598730126206
+Epoch: 13, Steps: 245 | Train Loss: 0.3397722 | Val Loss: 0.7056383 | Test Loss: 0.3677638
+Epoch: 13, Steps: 245 | Train Loss GT: 0.2995913 | Train Loss Logit: 0.0128429 | Train Loss Feature: 0.0072476
+EarlyStopping counter: 2 out of 5
+Updating learning rate to 2.44140625e-06
+Epoch: 14 cost time: 6.12024712562561
+Avg batch cost time: 0.024010397463428732
+Epoch: 14, Steps: 245 | Train Loss: 0.3394673 | Val Loss: 0.6939243 | Test Loss: 0.3677974
+Epoch: 14, Steps: 245 | Train Loss GT: 0.2991652 | Train Loss Logit: 0.0129166 | Train Loss Feature: 0.0072345
+EarlyStopping counter: 3 out of 5
+Updating learning rate to 1.220703125e-06
+Epoch: 15 cost time: 5.13823390007019
+Avg batch cost time: 0.020244531242214904
+Epoch: 15, Steps: 245 | Train Loss: 0.3393969 | Val Loss: 0.6964841 | Test Loss: 0.3678097
+Epoch: 15, Steps: 245 | Train Loss GT: 0.2991321 | Train Loss Logit: 0.0129055 | Train Loss Feature: 0.0072269
+EarlyStopping counter: 4 out of 5
+Updating learning rate to 6.103515625e-07
+Epoch: 16 cost time: 5.182260036468506
+Avg batch cost time: 0.0204368172859659
+Epoch: 16, Steps: 245 | Train Loss: 0.3390216 | Val Loss: 0.6984333 | Test Loss: 0.3677675
+Epoch: 16, Steps: 245 | Train Loss GT: 0.2988574 | Train Loss Logit: 0.0128587 | Train Loss Feature: 0.0072234
+EarlyStopping counter: 5 out of 5
+Early stopping
+>>>>>>>testing : long_term_forecast_ETTh1_720_96_DMLP_iTransformer_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_wd0_alpha2.0_beta2.0_gamma0_bs32_normnon-stationary_lradjtype1<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+test 2785
+Avg batch cost time: 0.0010877387090162797
+Max GPU memory usage: 0.0 GB
+Max CPU memory usage: 2.79949951171875 GB
+test shape: (2785, 96, 7) (2785, 96, 7)
+mse:0.36701637506484985, mae:0.4009667932987213
+Inference time:  0.6999640464782715
+bash ../_logs/td_run.sh 96 --alpha 2 --beta 2 --model_t iTransformer   63.39s user 11.08s system 62% cpu 1:59.59 total

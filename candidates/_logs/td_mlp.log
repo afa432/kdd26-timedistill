@@ -1,0 +1,124 @@
+iTransformer
+torch.cuda.is_available:  False
+Args in experiment:
+[1mBasic Config[0m
+  Task Name:          long_term_forecast  Is Training:        1                   
+  Model ID:           ETTh1_720_96        Model:              DMLP                
+
+[1mData Loader[0m
+  Data:               ETTh1               Root Path:          ./dataset/ETT-small/
+  Data Path:          ETTh1.csv           Features:           M                   
+  Target:             OT                  Freq:               h                   
+  Checkpoints:        ./checkpoints/      
+
+[1mForecasting Task[0m
+  Seq Len:            720                 Label Len:          48                  
+  Pred Len:           96                  Seasonal Patterns:  Monthly             
+  Inverse:            0                   
+
+[1mModel Parameters[0m
+  Top k:              5                   Num Kernels:        6                   
+  Enc In:             7                   Dec In:             7                   
+  C Out:              7                   d model:            512                 
+  n heads:            8                   e layers:           2                   
+  d layers:           1                   d FF:               2048                
+  Moving Avg:         25                  Factor:             3                   
+  Distil:             1                   Dropout:            0.1                 
+  Embed:              timeF               Activation:         gelu                
+  Output Attention:   0                   
+
+[1mRun Parameters[0m
+  Num Workers:        0                   Itr:                1                   
+  Train Epochs:       100                 Batch Size:         32                  
+  Patience:           5                   Learning Rate:      0.01                
+  Des:                Exp                 Loss:               MSE                 
+  Lradj:              type1               Use Amp:            0                   
+
+[1mGPU[0m
+  Use GPU:            0                   GPU:                0                   
+  Use Multi GPU:      0                   Devices:            0,1,2,3             
+
+[1mDe-stationary Projector Params[0m
+  P Hidden Dims:      128, 128            P Hidden Layers:    2                   
+
+Use device: mps
+Use CPU
+Total Trainable Params: 836842
+>>>>>>>start training : long_term_forecast_ETTh1_720_96_DMLP_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_bs32_lradjtype1_normnon-stationary>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 7825
+val 2785
+test 2785
+	iters: 100, epoch: 1 | loss: 0.3554657
+	speed: 0.0193s/iter; left time: 470.5630s
+	iters: 200, epoch: 1 | loss: 0.3226085
+	speed: 0.0092s/iter; left time: 223.0375s
+Epoch: 1 cost time: 2.513766050338745
+Avg batch cost time: 0.009546105715693259
+Epoch: 1, Steps: 245 | Train Loss: 0.5127957 | Val Loss: 0.8558483 | Test Loss: 0.4095363
+Validation loss decreased (inf --> 0.855848).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_bs32_lradjtype1_normnon-stationary/checkpoint.pth
+Updating learning rate to 0.01
+	iters: 100, epoch: 2 | loss: 0.2703533
+	speed: 0.0265s/iter; left time: 640.3074s
+	iters: 200, epoch: 2 | loss: 0.2818983
+	speed: 0.0092s/iter; left time: 221.0864s
+Epoch: 2 cost time: 2.2721121311187744
+Avg batch cost time: 0.008538707421750438
+Epoch: 2, Steps: 245 | Train Loss: 0.3149237 | Val Loss: 0.8359474 | Test Loss: 0.4177453
+Validation loss decreased (0.855848 --> 0.835947).  Saving model ...
+Save ./checkpoints/long_term_forecast_ETTh1_720_96_DMLP_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_bs32_lradjtype1_normnon-stationary/checkpoint.pth
+Updating learning rate to 0.005
+	iters: 100, epoch: 3 | loss: 0.2966018
+	speed: 0.0271s/iter; left time: 649.1408s
+	iters: 200, epoch: 3 | loss: 0.2356364
+	speed: 0.0092s/iter; left time: 219.5639s
+Epoch: 3 cost time: 2.2780940532684326
+Avg batch cost time: 0.008538783326440928
+Epoch: 3, Steps: 245 | Train Loss: 0.2598710 | Val Loss: 0.8444602 | Test Loss: 0.4169257
+EarlyStopping counter: 1 out of 5
+Updating learning rate to 0.0025
+	iters: 100, epoch: 4 | loss: 0.2319253
+	speed: 0.0269s/iter; left time: 636.0912s
+	iters: 200, epoch: 4 | loss: 0.2456522
+	speed: 0.0094s/iter; left time: 220.9402s
+Epoch: 4 cost time: 2.3114681243896484
+Avg batch cost time: 0.008645814778853437
+Epoch: 4, Steps: 245 | Train Loss: 0.2290870 | Val Loss: 0.9068950 | Test Loss: 0.4230719
+EarlyStopping counter: 2 out of 5
+Updating learning rate to 0.00125
+	iters: 100, epoch: 5 | loss: 0.2304895
+	speed: 0.0275s/iter; left time: 644.8289s
+	iters: 200, epoch: 5 | loss: 0.2051993
+	speed: 0.0092s/iter; left time: 214.6012s
+Epoch: 5 cost time: 2.318085193634033
+Avg batch cost time: 0.008678038266240334
+Epoch: 5, Steps: 245 | Train Loss: 0.2112164 | Val Loss: 0.8679592 | Test Loss: 0.4295535
+EarlyStopping counter: 3 out of 5
+Updating learning rate to 0.000625
+	iters: 100, epoch: 6 | loss: 0.1872754
+	speed: 0.0269s/iter; left time: 622.9431s
+	iters: 200, epoch: 6 | loss: 0.1832794
+	speed: 0.0090s/iter; left time: 207.1925s
+Epoch: 6 cost time: 2.260194778442383
+Avg batch cost time: 0.008483132537530393
+Epoch: 6, Steps: 245 | Train Loss: 0.2016565 | Val Loss: 0.9013774 | Test Loss: 0.4276956
+EarlyStopping counter: 4 out of 5
+Updating learning rate to 0.0003125
+	iters: 100, epoch: 7 | loss: 0.2050104
+	speed: 0.0268s/iter; left time: 613.5155s
+	iters: 200, epoch: 7 | loss: 0.2290417
+	speed: 0.0092s/iter; left time: 209.7902s
+Epoch: 7 cost time: 2.25042986869812
+Avg batch cost time: 0.00845146081885513
+Epoch: 7, Steps: 245 | Train Loss: 0.1957611 | Val Loss: 0.8705763 | Test Loss: 0.4291315
+EarlyStopping counter: 5 out of 5
+Early stopping
+>>>>>>>testing : long_term_forecast_ETTh1_720_96_DMLP_ETTh1_ftM_sl720_ll48_pl96_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_desExp_lr0.01_bs32_lradjtype1_normnon-stationary<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+test 2785
+Avg batch cost time: 0.0010423091324892912
+Max GPU memory usage: 0.0 GB
+Max CPU memory usage: 2.734375 GB
+test shape: (2785, 96, 7) (2785, 96, 7)
+mse:0.4159036874771118, mae:0.4373101592063904
+Inference time:  0.6298937797546387
+bash ../_logs/td_run.sh 96  16.86s user 4.08s system 67% cpu 31.030 total
