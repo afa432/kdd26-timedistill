@@ -1,0 +1,20 @@
+# Ortamlar / önbellek
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Veri, model, çıktı (büyük dosyalar GitHub'a gitmez)
+**/dataset/
+**/checkpoints/
+**/results/
+**/test_results/
+*.pth
+*.pt
+*.zip
+
+# Yedek adaylar sadece yerelde (upstream + patches/ ile yeniden kurulur)
+candidates/ARES/
+candidates/SimGCF/
+candidates/_dl/
+candidates/.upstream-git/
