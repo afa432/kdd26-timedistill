@@ -58,6 +58,31 @@ class multi_scale_process_inputs(nn.Module):
 
 warnings.filterwarnings('ignore')
 
+class _IndexedDataset(torch.utils.data.Dataset):
+    """kdd26: wraps a dataset so the loader also returns the window index (for perm_teacher)."""
+    def __init__(self, ds):
+        self.ds = ds
+
+    def __len__(self):
+        return len(self.ds)
+
+    def __getitem__(self, i):
+        return tuple(self.ds[i]) + (i,)
+
+
+def _freq_kl(outputs, target):
+    """TimeDistill's output-level spectral KL (same FFT, DC-bin drop, temperature 0.5, KL direction)."""
+    ft = F.softmax(abs(torch.fft.rfft(target, dim=1))[:, 1:, :] / 0.5, dim=1)
+    fs = F.softmax(abs(torch.fft.rfft(outputs, dim=1))[:, 1:, :] / 0.5, dim=1)
+    return F.kl_div(torch.log(fs + 1e-8), ft, reduction='mean')
+
+
+def _multiscale_mse(outputs, target, criterion):
+    o = multi_scale_process_inputs()(outputs.permute(0, 2, 1))
+    t = multi_scale_process_inputs()(target.permute(0, 2, 1))
+    return sum(criterion(a, b) for a, b in zip(o, t)) / len(o)
+
+
 class Exp_Long_Term_Forecast(Exp_Basic):
     def __init__(self, args):
         super(Exp_Long_Term_Forecast, self).__init__(args)
@@ -156,6 +181,22 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         if self.args.use_amp:
             scaler = torch.cuda.amp.GradScaler()
 
+        # kdd26: perm_teacher = the teacher sees a *different* training window (donor) than the student.
+        # Donor of window i is (i + offset) % N with offset drawn per epoch from [H, N - H], so donor and
+        # receiver forecast intervals never overlap and the assignment is one-to-one over the epoch.
+        kd_mode = getattr(self.args, 'kd_mode', 'orig')
+        perm_teacher = bool(self.args.distillation) and kd_mode == 'perm_teacher'
+        if perm_teacher:
+            N_tr, H_ = len(train_data), self.args.pred_len
+            assert N_tr >= 2 * H_, f"perm_teacher needs >= 2H training windows ({N_tr} < {2 * H_})"
+            train_loader = torch.utils.data.DataLoader(
+                _IndexedDataset(train_data), batch_size=train_loader.batch_size, shuffle=True,
+                num_workers=self.args.num_workers, drop_last=train_loader.drop_last)
+            perm_rng = np.random.RandomState(self.args.seed + 7919)
+        fixed_budget = int(getattr(self.args, 'fixed_budget_epochs', 0) or 0)
+        vali_hist = []
+        self.best_epoch = None
+
         for epoch in range(self.args.train_epochs):
             iter_count = 0
             train_loss = []
@@ -168,7 +209,13 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             self.model.train()
             epoch_time = time.time()
             batch_times = []
-            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(train_loader):
+            if perm_teacher:
+                perm_offset = int(perm_rng.randint(H_, N_tr - H_ + 1))
+            for i, batch in enumerate(train_loader):
+                if perm_teacher:
+                    batch_x, batch_y, batch_x_mark, batch_y_mark, bidx = batch
+                else:
+                    batch_x, batch_y, batch_x_mark, batch_y_mark = batch
                 batch_time = time.time()
                 iter_count += 1
                 model_optim.zero_grad()
@@ -206,10 +253,20 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
 
                     if self.args.distillation:
+                        t_x, t_xm, t_dec, t_ym = batch_x, batch_x_mark, dec_inp, batch_y_mark
+                        if perm_teacher:
+                            donors = (bidx.numpy() + perm_offset) % N_tr
+                            items = [train_data[int(j)] for j in donors]
+                            t_x = torch.as_tensor(np.stack([it[0] for it in items])).float().to(self.device)
+                            t_y = torch.as_tensor(np.stack([it[1] for it in items])).float().to(self.device)
+                            t_xm = torch.as_tensor(np.stack([it[2] for it in items])).float().to(self.device)
+                            t_ym = torch.as_tensor(np.stack([it[3] for it in items])).float().to(self.device)
+                            t_dec = torch.cat([t_y[:, :self.args.label_len, :],
+                                               torch.zeros_like(t_y[:, -self.args.pred_len:, :])], dim=1).float()
                         with torch.no_grad():
                             outputs_t, features_t = [], []
                             for model_t in self.model_t:
-                                outputs_t_tmp, features_t_tmp = model_t(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                                outputs_t_tmp, features_t_tmp = model_t(t_x, t_xm, t_dec, t_ym)
                                 f_dim = -1 if self.args.features == 'MS' else 0
                                 outputs_t_tmp = outputs_t_tmp[:, -self.args.pred_len:, f_dim:]
                                 if self.args.model_t in ['PatchTST']:
@@ -258,8 +315,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                         outputs_t_multi_scale = multi_scale_process_inputs()(outputs_t.permute(0, 2, 1))
                         num_outputs = len(outputs_multi_scale)
                         loss_logit_multiscale = 0
-                        kd_mode = getattr(self.args, 'kd_mode', 'orig')
-                        if kd_mode == 'orig':
+                        if kd_mode in ('orig', 'perm_teacher'):
                             # TimeDistill: match the teacher at every scale
                             for s_i in range(num_outputs):
                                 loss_logit_multiscale += self.args.alpha * criterion(outputs_multi_scale[s_i], outputs_t_multi_scale[s_i])
@@ -328,9 +384,14 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
                         loss_gt = criterion(outputs, batch_y)
 
-                        loss = loss_gt + loss_logit + loss_feature
+                        # kdd26: a zero-weight branch is dropped entirely (0 * NaN would poison the loss)
+                        loss = loss_gt + (loss_logit if self.args.alpha else 0) + (loss_feature if self.args.beta else 0)
                     else:
                         loss = criterion(outputs, batch_y)
+                        if kd_mode == 'label_only' and self.args.alpha:
+                            # teacher-free control: TimeDistill's output-level losses with the label as target
+                            loss = loss + self.args.alpha * (_freq_kl(outputs, batch_y)
+                                                             + _multiscale_mse(outputs, batch_y, criterion))
 
                     train_loss.append(loss.item())
                     if self.args.distillation:
@@ -392,8 +453,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     print("Epoch: {0}, Steps: {1} | Train Loss GT: {2:.7f}".format(
                         epoch + 1, train_steps, train_loss_gt))
 
+            vali_hist.append(float(vali_loss))
             early_stopping(vali_loss, self.model, path)
-            if early_stopping.early_stop:
+            if early_stopping.counter == 0:
+                self.best_epoch = epoch + 1
+            if early_stopping.early_stop and not fixed_budget:
                 print("Early stopping")
                 break
 
@@ -402,6 +466,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             else:
                 print('Updating learning rate to {}'.format(scheduler.get_last_lr()[0]))
 
+        self.vali_hist = vali_hist
         best_model_path = path + '/' + 'checkpoint.pth'
         self.model.load_state_dict(torch.load(best_model_path, map_location=self.device))
         # if self.args.distillation:
@@ -579,9 +644,22 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                 'params': int(sum(p.numel() for p in self.model.parameters() if p.requires_grad)),
                 'epochs_run': getattr(self, 'epochs_run', None),
                 'mse': float(mse), 'mae': float(mae), 'per_window': win_path,
+                'best_vali': (min(self.vali_hist) if getattr(self, 'vali_hist', None) else None),
+                'best_epoch': getattr(self, 'best_epoch', None),
+                'ckpt_tag': getattr(self.args, 'ckpt_tag', ''),
+                'teacher_ckpt': getattr(self.args, 'teacher_ckpt', '') if self.args.distillation else '',
+                'learning_rate': self.args.learning_rate, 'train_epochs': self.args.train_epochs,
+                'fixed_budget_epochs': int(getattr(self.args, 'fixed_budget_epochs', 0) or 0),
                 'time': time.strftime('%Y-%m-%d %H:%M:%S'),
             }
+            # kdd26: if a previous process died mid-line, start on a fresh line
+            if os.path.exists(self.args.results_file) and os.path.getsize(self.args.results_file) > 0:
+                with open(self.args.results_file, 'rb') as f:
+                    f.seek(-1, os.SEEK_END)
+                    needs_nl = f.read(1) != b'\n'
+            else:
+                needs_nl = False
             with open(self.args.results_file, 'a') as f:
-                f.write(json.dumps(rec) + '\n')
+                f.write(('\n' if needs_nl else '') + json.dumps(rec) + '\n')
 
         return

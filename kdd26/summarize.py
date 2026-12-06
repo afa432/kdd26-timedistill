@@ -13,7 +13,10 @@ import json
 import math
 import os
 import sys
+import re
 from collections import defaultdict
+
+EXT = re.compile(r'_s\d+_(a[\d.]+b|tf|fb)')
 
 import numpy as np
 
@@ -33,6 +36,8 @@ T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8
 
 
 def kd_of(r):
+    if r.get('kd_mode') == 'label_only':
+        return 'label_only'
     if not r['distillation']:
         return 'teacher' if r['model'] == 'iTransformer' else 'nokd'
     return r['kd_mode']
@@ -44,7 +49,12 @@ def load(root):
     for fp in sorted(glob.glob(os.path.join(root, 'results', 'results*.jsonl'))):   # all shards
         with open(fp) as f:
             for line in f:
-                r = json.loads(line)
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue   # truncated line after a disconnect
+                if EXT.search(r['setting']):
+                    continue   # extension runs with non-default config: see analyze_ext.py
                 key = (r['data'], r['pred_len'], r['model'], kd_of(r), round(r['train_frac'], 4), r['seed'])
                 rows[key] = r          # last one wins (re-runs)
     return rows

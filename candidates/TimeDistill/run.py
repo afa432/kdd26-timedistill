@@ -203,7 +203,10 @@ if __name__ == '__main__':
     parser.add_argument('--teacher_ckpt', type=str, default='', help='explicit teacher checkpoint path (else glob as upstream)')
     parser.add_argument('--ckpt_tag', type=str, default='', help='suffix appended to the setting name (seed/frac etc.)')
     parser.add_argument('--kd_mode', type=str, default='orig',
-                        help='multi-scale logit KD target: orig (TimeDistill) | gate | fixed | shuffle | label')
+                        help='orig (TimeDistill) | gate | fixed | shuffle | label | perm_teacher (teacher sees a '
+                             'non-overlapping donor window) | label_only (no teacher; use WITHOUT --distillation)')
+    parser.add_argument('--fixed_budget_epochs', type=int, default=0,
+                        help='>0: ignore the early-stopping break (best-val checkpoint still kept); set --train_epochs to it')
     parser.add_argument('--gate_rho_max', type=float, default=1.0, help='upper bound of rho in gate/fixed/shuffle modes')
     parser.add_argument('--skip_epoch_test', type=int, default=1, help='1: do not evaluate test set every epoch')
     parser.add_argument('--results_file', type=str, default='', help='append one JSON line with test metrics here')
