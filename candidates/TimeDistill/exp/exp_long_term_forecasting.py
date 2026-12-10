@@ -630,7 +630,12 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             os.makedirs(res_dir, exist_ok=True)
             win_dir = os.path.join(res_dir, 'per_window')
             os.makedirs(win_dir, exist_ok=True)
-            win_path = os.path.join(win_dir, setting + '.npz')
+            # Drive (and most file systems) refuse names over 255 bytes: long settings get a short hashed name
+            win_name = setting
+            if len(win_name) > 200:
+                import hashlib
+                win_name = setting[:150] + '_' + hashlib.md5(setting.encode()).hexdigest()[:12]
+            win_path = os.path.join(win_dir, win_name + '.npz')
             np.savez_compressed(win_path,
                                 mse=((preds - trues) ** 2).mean(axis=(1, 2)).astype(np.float32),
                                 mae=np.abs(preds - trues).mean(axis=(1, 2)).astype(np.float32))
